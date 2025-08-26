@@ -4,9 +4,10 @@ import { DependencyStatus } from '@shared/types'
 
 interface DependencyProviderProps {
   children: ReactNode
+  forceReady?: boolean
 }
 
-export const DependencyProvider: React.FC<DependencyProviderProps> = ({ children }) => {
+export const DependencyProvider: React.FC<DependencyProviderProps> = ({ children, forceReady }) => {
   const [isReady, setIsReady] = useState<boolean>(false)
   const [status, setStatus] = useState<DependencyStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -80,10 +81,11 @@ export const DependencyProvider: React.FC<DependencyProviderProps> = ({ children
   }, [])
 
   const value: DependencyContextType = {
-    isReady,
+    isReady: forceReady ? true : isReady,
     status,
-    error,
-    progress
+    error: forceReady ? null : error,
+    progress: forceReady ? null : progress,
+    offlineMode: !!forceReady
   }
 
   return <DependencyContext.Provider value={value}>{children}</DependencyContext.Provider>

@@ -232,6 +232,8 @@ export interface AdbAPIRenderer extends AdbAPI {
 
 export interface GamesAPI {
   getGames: () => Promise<GameInfo[]>
+  getLocal: () => Promise<GameInfo[]>
+  getLocalFromPath: (path: string) => Promise<GameInfo[]>
   getLastSyncTime: () => Promise<Date | null>
   forceSync: () => Promise<GameInfo[]>
   getNote: (releaseName: string) => Promise<string>

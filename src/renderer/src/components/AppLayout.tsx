@@ -111,6 +111,7 @@ interface MainContentProps {
   onDeviceConnected: () => void
   onSkipConnection: () => void
   onBackToDeviceList: () => void
+  bypassDependencies?: boolean
 }
 
 const MainContent: React.FC<MainContentProps> = ({
@@ -118,7 +119,8 @@ const MainContent: React.FC<MainContentProps> = ({
   activeTab,
   onDeviceConnected,
   onSkipConnection,
-  onBackToDeviceList
+  onBackToDeviceList,
+  bypassDependencies
 }) => {
   const styles = useStyles()
   const {
@@ -139,6 +141,11 @@ const MainContent: React.FC<MainContentProps> = ({
     } else {
       return <GamesView onBackToDevices={onBackToDeviceList} />
     }
+  }
+
+  // If user chose to bypass dependency gating, render the main content directly
+  if (bypassDependencies) {
+    return <>{renderCurrentView()}</>
   }
 
   if (!dependenciesReady) {
@@ -185,6 +192,9 @@ const MainContent: React.FC<MainContentProps> = ({
                 Troubleshooting Guide
               </a>
             </Text>
+            <Button appearance="primary" onClick={onSkipConnection}>
+              Continue Offline
+            </Button>
           </div>
         )
       }
@@ -235,6 +245,11 @@ const MainContent: React.FC<MainContentProps> = ({
       <div className={styles.loadingOrErrorContainer}>
         <Spinner size="huge" />
         <Text>{progressText}</Text>
+        {dependencyProgress?.name === 'connectivity-check' && (
+          <Button appearance="primary" onClick={onSkipConnection}>
+            Continue Offline
+          </Button>
+        )}
       </div>
     )
   }
@@ -247,7 +262,12 @@ const MainContent: React.FC<MainContentProps> = ({
   )
 }
 
-const AppLayout: React.FC = () => {
+interface AppLayoutProps {
+  bypassDependencies: boolean
+  onBypass: () => void
+}
+
+const AppLayout: React.FC<AppLayoutProps> = ({ bypassDependencies, onBypass }) => {
   const [currentView, setCurrentView] = useState<AppView>(AppView.DEVICE_LIST)
   const [activeTab, setActiveTab] = useState<ActiveTab>('games')
   const { colorScheme, setColorScheme } = useSettings()
@@ -263,6 +283,7 @@ const AppLayout: React.FC = () => {
   }
 
   const handleSkipConnection = (): void => {
+    onBypass()
     setCurrentView(AppView.GAMES)
   }
 
@@ -478,6 +499,7 @@ const AppLayout: React.FC = () => {
                   onDeviceConnected={handleDeviceConnected}
                   onSkipConnection={handleSkipConnection}
                   onBackToDeviceList={handleBackToDeviceList}
+                  bypassDependencies={bypassDependencies}
                 />
               </div>
 
@@ -566,12 +588,16 @@ const AppLayout: React.FC = () => {
 }
 
 const AppLayoutWithProviders: React.FC = () => {
+  const [bypassDependencies, setBypassDependencies] = useState(false)
   return (
     <SettingsProvider>
-      <DependencyProvider>
+      <DependencyProvider forceReady={bypassDependencies}>
         <DownloadProvider>
           <UploadProvider>
-            <AppLayout />
+            <AppLayout
+              bypassDependencies={bypassDependencies}
+              onBypass={() => setBypassDependencies(true)}
+            />
           </UploadProvider>
         </DownloadProvider>
       </DependencyProvider>

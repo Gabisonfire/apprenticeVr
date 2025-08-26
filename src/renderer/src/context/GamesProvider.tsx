@@ -40,7 +40,7 @@ export const GamesProvider: React.FC<GamesProviderProps> = ({ children }) => {
     selectedDevice,
     selectedDeviceDetails
   } = useAdb()
-  const { isReady } = useDependency()
+  const { isReady, offlineMode } = useDependency()
 
   const addGameToBlacklist = useCallback(
     async (packageName: string, version?: number | 'any'): Promise<void> => {
@@ -209,6 +209,13 @@ export const GamesProvider: React.FC<GamesProviderProps> = ({ children }) => {
       setIsLoading(true)
       setError(null)
 
+      if (offlineMode) {
+        const local = await window.api.games.getLocal()
+        setRawGames(local)
+        setLastSyncTime(null)
+        return
+      }
+
       const gamesList = await window.api.games.getGames()
       setRawGames(gamesList)
 
@@ -223,7 +230,7 @@ export const GamesProvider: React.FC<GamesProviderProps> = ({ children }) => {
         setIsInitialLoadComplete(true)
       }
     }
-  }, [isInitialLoadComplete])
+  }, [isInitialLoadComplete, offlineMode])
 
   const getTrailerVideoId = useCallback(async (gameName: string): Promise<string | null> => {
     return await window.api.games.getTrailerVideoId(gameName)
@@ -235,6 +242,13 @@ export const GamesProvider: React.FC<GamesProviderProps> = ({ children }) => {
       setError(null)
       setDownloadProgress(0)
       setExtractProgress(0)
+
+      if (offlineMode) {
+        const local = await window.api.games.getLocal()
+        setRawGames(local)
+        setLastSyncTime(null)
+        return
+      }
 
       const gamesList = await window.api.games.forceSync()
       const syncTime = await window.api.games.getLastSyncTime()
@@ -249,7 +263,7 @@ export const GamesProvider: React.FC<GamesProviderProps> = ({ children }) => {
       setDownloadProgress(0)
       setExtractProgress(0)
     }
-  }, [])
+  }, [offlineMode])
 
   useEffect(() => {
     const removeDownloadProgressListener = window.api.games.onDownloadProgress((progress) => {
@@ -267,7 +281,7 @@ export const GamesProvider: React.FC<GamesProviderProps> = ({ children }) => {
 
   useEffect(() => {
     const initializeAndLoad = async (): Promise<void> => {
-      if (isReady && !isInitialLoadComplete) {
+      if ((isReady || offlineMode) && !isInitialLoadComplete) {
         console.log('Dependencies ready, initializing game service and loading games...')
         try {
           setIsLoading(true)
@@ -281,7 +295,7 @@ export const GamesProvider: React.FC<GamesProviderProps> = ({ children }) => {
       }
     }
     initializeAndLoad()
-  }, [isReady, loadGames, isInitialLoadComplete])
+  }, [isReady, offlineMode, loadGames, isInitialLoadComplete])
 
   const getNote = useCallback(async (releaseName: string): Promise<string> => {
     return await window.api.games.getNote(releaseName)

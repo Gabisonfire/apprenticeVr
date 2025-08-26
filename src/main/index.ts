@@ -243,6 +243,13 @@ app.whenReady().then(async () => {
 
   // --- Game Handlers ---
   typedIpcMain.handle('games:get-games', async () => gameService.getGames())
+  typedIpcMain.handle('games:get-local', async () => {
+    const path = settingsService.getDownloadPath()
+    return await gameService.getLocalGamesFromPath(path)
+  })
+  typedIpcMain.handle('games:get-local-from-path', async (_ev, path: string) => {
+    return await gameService.getLocalGamesFromPath(path)
+  })
   typedIpcMain.handle('games:get-blacklist-games', async () => gameService.getBlacklistGames())
   typedIpcMain.handle('games:add-to-blacklist', async (_event, packageName, version) => {
     return gameService.addToBlacklist(packageName, version)

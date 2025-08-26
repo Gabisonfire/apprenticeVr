@@ -6,6 +6,7 @@ export interface DependencyContextType {
   status: DependencyStatus | null
   error: string | null
   progress: { name: string; percentage: number } | null
+  offlineMode?: boolean
 }
 
 export const DependencyContext = createContext<DependencyContextType | undefined>(undefined)

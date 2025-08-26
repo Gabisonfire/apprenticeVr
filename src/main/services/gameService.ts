@@ -641,6 +641,44 @@ class GameService extends EventEmitter implements GamesAPI {
     return Promise.resolve(this.games)
   }
 
+  async getLocalGamesFromPath(rootPath: string): Promise<GameInfo[]> {
+    const found: GameInfo[] = []
+    const walk = async (dir: string): Promise<void> => {
+      try {
+        const entries = await fs.readdir(dir, { withFileTypes: true })
+        for (const entry of entries) {
+          const fullPath = join(dir, entry.name)
+          if (entry.isDirectory()) {
+            await walk(fullPath)
+          } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.apk')) {
+            const stats = await fs.stat(fullPath)
+            const fileBase = entry.name.replace(/\.apk$/i, '')
+            const id = fileBase.replace(/\s+/g, '-').toLowerCase()
+            const gameInfo: GameInfo = {
+              id,
+              name: fileBase,
+              packageName: fileBase,
+              version: '0',
+              size: String(stats.size),
+              lastUpdated: new Date(stats.mtimeMs).toISOString(),
+              releaseName: fileBase,
+              downloads: 0,
+              thumbnailPath: '',
+              notePath: '',
+              isInstalled: false
+            }
+            found.push(gameInfo)
+          }
+        }
+      } catch (e) {
+        console.error(`[GameService] Failed to read directory ${dir}:`, e)
+      }
+    }
+
+    await walk(rootPath)
+    return found
+  }
+
   getBlacklistGames(): Promise<BlacklistEntry[]> {
     return Promise.resolve(this.customBlacklistGames)
   }

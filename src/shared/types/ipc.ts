@@ -51,6 +51,8 @@ export interface IPCChannels {
 
   // Game related channels
   'games:get-games': DefineChannel<[], GameInfo[]>
+  'games:get-local': DefineChannel<[], GameInfo[]>
+  'games:get-local-from-path': DefineChannel<[path: string], GameInfo[]>
   'games:get-blacklist-games': DefineChannel<[], BlacklistEntry[]>
   'games:add-to-blacklist': DefineChannel<[packageName: string, version?: number | 'any'], boolean>
   'games:remove-from-blacklist': DefineChannel<[packageName: string], boolean>
